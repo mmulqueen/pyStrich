@@ -36,3 +36,24 @@ jobs:
       run: uv run --frozen pytest
     - name: Type-check with mypy
       run: uv run --frozen mypy
+
+  examples:
+    # Run each example script in its own ephemeral uv environment (against the
+    # local checkout) to verify the recipe docs stay working. One Python
+    # version is enough here; cross-version testing is handled by the job above.
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v6
+    - name: Install uv
+      uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+      with:
+        python-version: "3.13"
+    - name: Install system dependencies
+      # WeasyPrint (the gs1_logistic_label example) renders text through Pango.
+      run: |
+        sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0
+    - name: Install Python dependencies
+      run: uv sync --frozen --group dev
+    - name: Run the example scripts
+      run: uv run --frozen pytest --run-examples -m examples

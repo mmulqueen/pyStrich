@@ -1,197 +1,163 @@
-Recipes
-=======
+:og:description: Worked pyStrich examples: serving barcodes from Flask and Django, GS1 labels, barcodes in Word and PDF documents, bulk generation, vCard and Wi-Fi QR codes.
 
-Common patterns for using pyStrich in real applications.
+.. meta::
+   :description: Worked pyStrich examples: serving barcodes from Flask and Django, GS1 labels, barcodes in Word and PDF documents, bulk generation, vCard and Wi-Fi QR codes.
 
-You can find `more examples showing how pyStrich
-<https://github.com/mmulqueen/pyStrich/tree/main/examples>`_ can be used in our
-repo.
+Recipes and examples
+====================
+
+Common patterns for using pyStrich in real applications. Every recipe below
+corresponds to a runnable script in the `examples directory
+<https://github.com/mmulqueen/pyStrich/tree/main/examples>`_ with inline
+dependency metadata, so you can try any of them directly with
+`uv <https://docs.astral.sh/uv/>`_:
+
+.. code-block:: console
+
+   $ uv run https://raw.githubusercontent.com/mmulqueen/pyStrich/main/examples/qr_vcard/qr_vcard.py
 
 For one-off generation from a shell, see :doc:`cli`.
+
+.. toctree::
+   :hidden:
+
+   recipes/web-serve-barcode
+   recipes/web-barcode-dataurl
+   recipes/docx-barcode
+   recipes/reportlab-pdf
+   recipes/gs1-logistic-label
+   recipes/pillow-label
+   recipes/bulk
+   recipes/qr-vcard
+   recipes/qr-geo
+   recipes/qr-digital-link
+   recipes/terminal-art
+   recipes/qr-turtle
+
+Picking an output method
+------------------------
+
+Every encoder shares the same core output methods (plus terminal art and DXF
+for 2D symbologies):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - Method
+     - Use it when
+   * - ``save`` / ``save_svg`` / ``save_eps``
+     - You want a PNG, SVG or EPS file on disk.
+   * - ``get_imagedata``
+     - You want PNG ``bytes`` to stream in an HTTP response, store in a
+       database, or pass to a document library.
+   * - ``get_svg`` / ``get_eps``
+     - You want SVG or EPS markup as a ``str``.
+   * - ``svg_dataurl`` / ``png_dataurl``
+     - You want to inline the symbol in an HTML template or stylesheet without
+       a separate image request.
+   * - ``get_pilimage``
+     - You want a :class:`PIL.Image.Image` to composite onto a larger image.
+   * - ``get_terminal_art``
+     - You want a scannable 2D symbol printed directly in a terminal.
+   * - ``get_dxf``
+     - You want 2D CAD geometry for laser marking or engraving.
+   * - ``get_rect_marks``
+     - You want the module or bar geometry to draw with your own renderer.
+
+PNG output needs Pillow; SVG, EPS, DXF and terminal output are pure Python.
 
 Serving barcodes from a web request
 -----------------------------------
 
-Every encoder has a :meth:`get_imagedata` method that returns the PNG as a
-``bytes`` object, suitable for streaming straight back to a client without
-touching the filesystem.
+There are two main patterns here, depending on whether you want a separate
+cacheable image URL or a single self-contained HTML response. Streaming PNG
+bytes from a dedicated route keeps the HTML small and lets browsers and CDNs
+cache the image, which suits product pages or catalogue listings. Inlining a
+``data:`` URL avoids a second HTTP request and keeps the symbol inside the
+document, which works well for one-off pages, print views and HTML-to-PDF
+templates.
 
-With Flask:
+* :doc:`recipes/web-serve-barcode` -- serve a product's barcode as PNG from a
+  Flask route or Django view, looked up by primary key.
+* :doc:`recipes/web-barcode-dataurl` -- Flask (Jinja2) and Django template
+  filters that inline barcodes as ``data:`` URLs.
 
-.. code-block:: python
+Putting barcodes into documents
+-------------------------------
 
-   from flask import Flask, Response
-   from pystrich.code39 import Code39Encoder
+Each of these passes PNG bytes or an SVG ``data:`` URL to a document library:
 
-   app = Flask(__name__)
+* :doc:`recipes/docx-barcode` -- insert a barcode into a Word document with
+  ``python-docx``.
+* :doc:`recipes/reportlab-pdf` -- draw a PDF417 symbol into a ReportLab PDF.
+* :doc:`recipes/gs1-logistic-label` -- a GS1 logistic label carrying an SSCC
+  and a content GTIN, laid out in HTML and rendered by WeasyPrint.
 
-   @app.route("/barcode/<text>")
-   def barcode(text):
-       encoder = Code39Encoder(text)
-       return Response(encoder.get_imagedata(), mimetype="image/png")
+Labels and bulk output
+----------------------
 
-The same pattern applies to FastAPI, Django, or any other framework -- the
-encoder produces raw PNG bytes that can be returned with the
-``image/png`` content type.
+* :doc:`recipes/pillow-label` -- compose a 4 x 6 inch thermal label as a
+  single 203 DPI raster image.
+* :doc:`recipes/bulk` -- generate many barcodes in a loop, and when
+  parallelism helps.
 
-Generating barcodes in bulk
+See :doc:`printing` for X-dimension and quiet-zone guidelines so your printed
+labels scan reliably.
+
+Encoding a payload a scanner will act on
+----------------------------------------
+
+A 2D barcode just stores a string; what makes a phone offer to save a contact,
+open a map or join a Wi-Fi network is the payload format inside it.
+
+* :doc:`recipes/qr-vcard` -- a vCard contact a phone offers to save.
+* :doc:`recipes/qr-geo` -- a ``geo:`` URI (:rfc:`5870`) that opens in a maps
+  app.
+* :doc:`recipes/qr-digital-link` -- a GS1 Digital Link URL tying a GTIN and
+  batch to a web page.
+* :doc:`recipes/terminal-art` -- a Wi-Fi join code printed straight to the
+  terminal.
+
+Drawing the symbol yourself
 ---------------------------
 
-Each encoder constructs a fresh symbol; there is no shared state to reset
-between calls. To generate many barcodes, loop over your inputs:
+If you're targeting a plotter, laser cutter, canvas or GUI toolkit where none
+of the built-in formats fit, ``get_rect_marks`` gives you the dark modules as
+rectangles so you can draw them yourself.
 
-.. code-block:: python
+* :doc:`recipes/qr-turtle` -- render a QR code with Python's ``turtle``.
 
-   from pathlib import Path
-   from pystrich.code128 import Code128Encoder
+One file per symbology
+----------------------
 
-   out = Path("labels")
-   out.mkdir(exist_ok=True)
+The repository also includes a minimal standalone script for each symbology
+and for the two GS1 formats. They mirror the short snippets on the symbology
+pages so the ``examples/`` directory stands on its own:
 
-   for sku in ["A1266470501", "A1268206342", "A0001513255"]:
-       Code128Encoder(sku).save(out / f"{sku}.png")
+.. list-table::
+   :header-rows: 1
+   :widths: 44 56
 
-Loading the output into Pillow for further processing
-------------------------------------------------------
-
-To composite a barcode onto a label template, call
-:meth:`get_pilimage` to obtain a :class:`PIL.Image.Image` directly:
-
-.. code-block:: python
-
-   from PIL import Image
-   from pystrich.datamatrix import DataMatrixData, DataMatrixEncoder
-
-   payload = DataMatrixData("EMMETT", encoding="ascii")
-   barcode = DataMatrixEncoder(payload).get_pilimage(cellsize=8)
-
-   label = Image.new("RGB", (400, 200), "white")
-   label.paste(barcode, (20, 20))
-   label.save("label.png")
-
-In-memory output
-----------------
-
-Every encoder has both raster and vector in-memory methods.
-:meth:`get_imagedata` returns PNG bytes (the in-memory equivalent of
-:meth:`save`); :meth:`get_svg` returns an SVG string (the in-memory
-equivalent of :meth:`save_svg`).
-
-.. code-block:: python
-
-   from pystrich.qrcode import QRCodeEncoder
-
-   encoder = QRCodeEncoder('{"institution": "New York University", "major": "Philosophy"}')
-
-   png_data = encoder.get_imagedata()   # bytes -- attach to an email, store in a database
-   svg_markup = encoder.get_svg()       # str  -- embed directly in an HTML response
-
-Embedding barcodes as data URLs in templates
---------------------------------------------
-
-Every encoder has :meth:`~pystrich.matrix_encoder.Matrix2DEncoder.svg_dataurl`
-and :meth:`~pystrich.matrix_encoder.Matrix2DEncoder.png_dataurl` methods
-(``cellsize`` for 2D, ``bar_width`` for 1D) that return a ``data:`` URL
-string in one call. Register a thin wrapper with your templating engine
-to inline barcodes directly in the rendered HTML.
-
-Flask / Jinja2
-~~~~~~~~~~~~~~
-
-.. code-block:: python
-
-   from flask import Flask
-   from pystrich.ean13 import EAN13Encoder
-   from pystrich.qrcode import QRCodeEncoder
-
-   app = Flask(__name__)
-
-
-   @app.template_filter("ean13_dataurl")
-   def ean13_dataurl(code):
-       return EAN13Encoder(code).svg_dataurl()
-
-
-   @app.template_filter("qr_dataurl")
-   def qr_dataurl(text):
-       return QRCodeEncoder(text).svg_dataurl(cellsize=4)
-
-Then in a template:
-
-.. code-block:: jinja
-
-   <img src="{{ product.gtin | ean13_dataurl }}" alt="EAN-13 for {{ product.name }}">
-   <img src="{{ product.url | qr_dataurl }}" alt="QR code">
-
-Django
-~~~~~~
-
-Define the filter inside a templatetags module at
-``<app>/templatetags/pystrich_filters.py`` (with an ``__init__.py`` in
-``templatetags/`` so Django picks it up):
-
-.. code-block:: python
-
-   from django import template
-   from django.template.defaultfilters import stringfilter
-
-   from pystrich.qrcode import QRCodeEncoder
-
-   register = template.Library()
-
-
-   @register.filter
-   @stringfilter
-   def qr_dataurl(text):
-       return QRCodeEncoder(text, ecl="H").svg_dataurl(cellsize=8)
-
-Then in a template:
-
-.. code-block:: html+django
-
-   {% load pystrich_filters %}
-   <img src="{{ product.url|qr_dataurl }}" alt="QR code for {{ product.name }}">
-
-
-Encoding a contact card
------------------------
-
-A QR code holding a vCard lets a phone offer to save the contact. vCard is
-plain text -- build it directly, using ``CRLF`` line endings:
-
-.. code-block:: python
-
-   from pystrich.qrcode import QRCodeEncoder
-
-   vcard = (
-       "BEGIN:VCARD\r\n"
-       "VERSION:3.0\r\n"
-       "FN:Red\r\n"
-       "TEL:+14175550142\r\n"
-       "END:VCARD\r\n"
-   )
-   QRCodeEncoder(vcard).save("red.png")
-
-.. image:: examples/qrcode-vcard.svg
-   :alt: QR code holding a vCard contact for Red
-
-.. tip::
-
-   To avoid building the vCard by hand, generate it with `vobject
-   <https://py-vobject.github.io/>`_.
-
-Encoding a location
--------------------
-
-The ``geo:`` URI scheme (:rfc:`5870`) carries a latitude/longitude pair that
-scanners open in a maps app:
-
-.. code-block:: python
-
-   from pystrich.qrcode import QRCodeEncoder
-
-   QRCodeEncoder("geo:37.335278,-94.302222").save("location.png")
-
-.. image:: examples/qrcode-geo.svg
-   :alt: QR code holding geo coordinates
-
+   * - Example
+     - Documented at
+   * - :example:`datamatrix`
+     - :doc:`datamatrix`
+   * - :example:`code128`
+     - :doc:`code128`
+   * - :example:`code39`
+     - :doc:`code39`
+   * - :example:`ean13`
+     - :doc:`ean13`
+   * - :example:`itf14`
+     - :doc:`itf`
+   * - :example:`qrcode`
+     - :doc:`qrcode`
+   * - :example:`pdf417`
+     - :doc:`pdf417`
+   * - :example:`aztec`
+     - :doc:`aztec`
+   * - :example:`gs1_128`
+     - :ref:`code128-gs1`
+   * - :example:`gs1_datamatrix`
+     - :ref:`datamatrix-gs1`

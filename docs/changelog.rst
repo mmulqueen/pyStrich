@@ -11,6 +11,10 @@ Changelog
   inline SVGs can share an HTML page without id clashes. Only 1D barcodes with
   a human-readable label currently contain ids, so 2D symbols are unaffected.
   The default output is unchanged.
+- Docs: each recipe example now has its own page under :doc:`recipes` showing
+  the script and its output inline, rather than only linking to GitHub, so the
+  examples are indexed by on-site search. The example scripts are now also run
+  in CI (``pytest --run-examples -m examples``).
 
 .. _v0-21:
 

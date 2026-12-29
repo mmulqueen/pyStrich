@@ -91,20 +91,30 @@ def discover_locales() -> list[Path]:
     return sorted(lc for p in LOCALES_ROOT.iterdir() if (lc := p / "LC_MESSAGES").is_dir())
 
 
+def page_key(path: Path, root: Path) -> str:
+    """The docname a catalogue or POT belongs to, e.g. ``recipes/qr-vcard``.
+
+    ``gettext_compact`` is off, so a page in a subdirectory gets its own POT at
+    the matching relative path; the key is that path without the suffix.
+    """
+    return path.relative_to(root).with_suffix("").as_posix()
+
+
 def update_locale(locale_dir: Path) -> dict[str, list[str]]:
     """Merge the extracted POT into one locale's catalogues and normalise them.
 
     Returns the msgids still needing a translator, keyed by page.
     """
     language = locale_dir.parent.name
-    catalogues = sorted(p for p in locale_dir.glob("*.po") if p.stem not in SKIP)
-    seen = {p.stem for p in catalogues} | SKIP
+    catalogues = sorted(p for p in locale_dir.rglob("*.po") if page_key(p, locale_dir) not in SKIP)
+    seen = {page_key(p, locale_dir) for p in catalogues} | SKIP
     pending: dict[str, list[str]] = {}
 
     for po_path in catalogues:
-        pot_path = POT_DIR / f"{po_path.stem}.pot"
+        page = page_key(po_path, locale_dir)
+        pot_path = POT_DIR / f"{page}.pot"
         if not pot_path.exists():
-            sys.stderr.write(f"note: {po_path.name} has no POT (page removed?)\n")
+            sys.stderr.write(f"note: {page}.po has no POT (page removed?)\n")
             continue
         po = polib.pofile(str(po_path))
         po.merge(polib.pofile(str(pot_path)))
@@ -117,13 +127,13 @@ def update_locale(locale_dir: Path) -> dict[str, list[str]]:
         strip_header(po)
         po.save(str(po_path))
         if todo := surfaced(po):
-            pending[po_path.stem] = todo
+            pending[page] = todo
 
-    for pot_path in sorted(POT_DIR.glob("*.pot")):
-        if pot_path.stem not in seen:
+    for pot_path in sorted(POT_DIR.rglob("*.pot")):
+        page = page_key(pot_path, POT_DIR)
+        if page not in seen:
             sys.stderr.write(
-                f"note: {pot_path.stem} has source strings but no {language} "
-                f"catalogue -- not surfaced\n"
+                f"note: {page} has source strings but no {language} catalogue -- not surfaced\n"
             )
     return pending
 

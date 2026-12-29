@@ -4,8 +4,6 @@
 # ///
 """Draw a QR Code with Python's turtle, driven by get_rect_marks().
 
-``get_rect_marks`` returns the dark modules as ``(x, y, w, h)`` rectangles in a
-top-left-origin grid; here each is redrawn as a filled square with the turtle.
 Opens a turtle window (needs a display); nothing is written to disk.
 """
 

@@ -43,6 +43,8 @@ Here's how to generate a Code 128 barcode and save it as an SVG:
 .. image:: examples/code128-example.svg
    :alt: Code 128 barcode encoding "WDBCA45D2HA327260".
 
+.. _code128-gs1:
+
 GS1-128
 -------
 

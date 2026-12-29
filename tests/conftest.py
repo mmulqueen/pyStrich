@@ -11,6 +11,30 @@ import pytest
 from pystrich.exceptions import PyStrichPillowNotInstalled
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--run-examples",
+        action="store_true",
+        default=False,
+        help="run the slow/network example-script tests marked with @pytest.mark.examples",
+    )
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    if config.getoption("--run-examples"):
+        return
+    kept: list[pytest.Item] = []
+    deselected: list[pytest.Item] = []
+    for item in items:
+        if item.get_closest_marker("examples"):
+            deselected.append(item)
+        else:
+            kept.append(item)
+    if deselected:
+        config.hook.pytest_deselected(items=deselected)
+        items[:] = kept
+
+
 @pytest.fixture(autouse=True)
 def simulate_missing_pillow(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch

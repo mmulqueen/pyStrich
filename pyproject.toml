@@ -160,5 +160,6 @@ testpaths = ["tests"]
 addopts = "--strict-markers"
 markers = [
     "png: needs Pillow for PNG output; runs with the real Pillow instead of the missing-Pillow stub",
+    "examples: runs the scripts in examples/ via uv; needs network and is slow, so it is deselected unless --run-examples is passed",
 ]
 

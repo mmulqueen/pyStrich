@@ -13,9 +13,9 @@
 {#- Reciprocal rel=alternate hreflang links across every translation so search
     engines serve the right language and do not treat them as duplicate content.
     Emitted on all builds; each page lists every version including itself, with
-    English (the root) as x-default. Skipped on nested pages (e.g. _modules/)
-    and pages without a canonical URL. -#}
-{%- if pageurl and "/" not in pagename %}
+    English (the root) as x-default. Skipped on generated internal pages (e.g.
+    _modules/) and pages without a canonical URL. -#}
+{%- if pageurl and not pagename.startswith("_") %}
 {#- (hreflang code, path slug under /docs/). English is at the root (no slug). -#}
 {%- set alternates = [("en-GB", ""), ("de-DE", "de/"), ("fr-FR", "fr/")] %}
 {#- Reduce the page URL to its English (root) form regardless of build language. -#}
@@ -86,14 +86,15 @@
     {% trans %}
     <a href="https://github.com/pradyunsg/furo">Furo</a>
     {% endtrans %}
-    {%- if "/" not in pagename %}
+    {%- if not pagename.startswith("_") %}
     {#- Language switcher. English is at the docs root, each translation under
-        its own slug (de/, fr/); pages are flat, so a sibling-relative link is
-        depth-correct. The current language shows as plain text, the others as
-        links. Skipped on nested pages (e.g. _modules/) where the relative path
-        would not resolve. -#}
+        its own slug (de/, fr/). Relative depth accounts for both the language
+        prefix and any subdirectories in pagename (e.g. recipes/bulk). The
+        current language shows as plain text, the others as links. Skipped on
+        generated internal pages (e.g. _modules/). -#}
     {%- set switcher_langs = [("en", "", "English"), ("de", "de/", "Deutsch"), ("fr", "fr/", "Français")] %}
-    {%- set up = "../" if (language.startswith("de") or language.startswith("fr")) else "" %}
+    {%- set depth = pagename.count("/") + (0 if language.startswith("en") else 1) %}
+    {%- set up = "../" * depth %}
     <div class="language-switcher">
       {%- for prefix, slug, label in switcher_langs -%}
         {%- if not loop.first %} &middot; {% endif -%}

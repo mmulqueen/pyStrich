@@ -23,6 +23,7 @@ version = release
 extensions = [
     "sphinx.ext.autodoc",
     "sphinx.ext.doctest",
+    "sphinx.ext.extlinks",
     "sphinx.ext.napoleon",
     "sphinx.ext.intersphinx",
     "sphinx.ext.linkcode",
@@ -75,6 +76,13 @@ sitemap_excludes = [
     "genindex.html",
     "py-modindex.html",
 ]
+
+# sphinx.ext.extlinks: :example:`qr_vcard` links to that example directory in the
+# repo, pinned to this version's tag so the docs never point at a file that has
+# since changed. Mirrors the linkcode pinning below.
+extlinks = {
+    "example": (f"https://github.com/mmulqueen/pyStrich/tree/{release}/examples/%s", "examples/%s"),
+}
 
 # sphinx.ext.linkcode: [source] links point at the tag for this version.
 _GITHUB_BLOB = f"https://github.com/mmulqueen/pyStrich/blob/{release}"
@@ -140,6 +148,12 @@ def _generate_example_images(app):
     # Text-only assets used by .. literalinclude:: in every builder.
     (out / "qrcode-terminal.txt").write_text(
         QRCodeEncoder("https://github.com/mmulqueen/pyStrich").get_terminal_art(ansi_bg=False),
+        encoding="utf-8",
+    )
+    (out / "qrcode-wifi-terminal.txt").write_text(
+        QRCodeEncoder(
+            QRCodeData.wifi_network(ssid="DoubleDeuceGuest", password="PainDontHurt")
+        ).get_terminal_art(ansi_bg=False),
         encoding="utf-8",
     )
     (out / "datamatrix-terminal.txt").write_text(
@@ -254,10 +268,6 @@ def _generate_example_images(app):
     QRCodeEncoder(
         QRCodeData.wifi_network(ssid="DoubleDeuceGuest", password="PainDontHurt")
     ).save_svg(str(out / "qrcode-wifi.svg"))
-    QRCodeEncoder(
-        "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Red\r\nTEL:+14175550142\r\nEND:VCARD\r\n"
-    ).save_svg(str(out / "qrcode-vcard.svg"))
-    QRCodeEncoder("geo:37.335278,-94.302222").save_svg(str(out / "qrcode-geo.svg"))
     QRCodeEncoder("https://github.com/mmulqueen/pyStrich").save_svg(
         str(out / "qrcode-colour.svg"), dark_hex="#1b3a5c", light_hex="#e8e8e8"
     )
@@ -322,8 +332,10 @@ def _copy_text_to_html(app, exception):
     text_dir = Path(app.srcdir) / "_build" / text_subdir
     if not text_dir.exists():
         return
-    for src in text_dir.glob("*.txt"):
-        shutil.copy(src, Path(app.outdir) / src.name)
+    for src in text_dir.rglob("*.txt"):
+        dest = Path(app.outdir) / src.relative_to(text_dir)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(src, dest)
 
 
 def _filter_version_notes(app, doctree):

@@ -2,11 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["pystrich"]
 # ///
-"""Generate many barcodes in a loop, one SVG per identifier.
-
-Each encoder builds a fresh symbol, so there is no shared state to reset
-between calls.
-"""
+"""Generate many barcodes in a loop, one SVG per identifier."""
 
 from pathlib import Path
 

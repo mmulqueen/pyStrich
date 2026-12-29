@@ -5,26 +5,22 @@
 """Self-contained Django app inlining barcodes as data: URLs via template filters.
 
 In a real project the filters live in ``<app>/templatetags/pystrich_filters.py``;
-here they are in this module and registered via the template ``libraries`` option,
-so ``barcodes.html`` can ``{% load pystrich_filters %}``. Run it and open
-http://127.0.0.1:8000/.
+here they are registered via the template ``libraries`` option so this stays one
+file. Run it and open http://127.0.0.1:8000/.
 """
 
 import sys
-from pathlib import Path
 
 from django import template
 from django.conf import settings
 from django.core.management import execute_from_command_line
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.template import engines
 from django.template.defaultfilters import stringfilter
 from django.urls import path
 
 from pystrich.ean13 import EAN13Encoder
 from pystrich.qrcode import QRCodeEncoder
-
-HERE = Path(__file__).parent
 
 register = template.Library()
 
@@ -49,19 +45,28 @@ settings.configure(
     TEMPLATES=[
         {
             "BACKEND": "django.template.backends.django.DjangoTemplates",
-            "DIRS": [HERE],
             "OPTIONS": {"libraries": {"pystrich_filters": __name__}},
         }
     ],
 )
 
+TEMPLATE = (
+    "{% load pystrich_filters %}\n"
+    '<img src="{{ gtin|ean13_dataurl }}" alt="EAN-13 for the Road House DVD">\n'
+    '<img src="{{ url|qr_dataurl }}" alt="QR code">\n'
+)
+
 
 def index(request: HttpRequest) -> HttpResponse:
-    return render(
-        request,
-        "barcodes.html",
-        {"gtin": "5050070007664", "url": "https://github.com/mmulqueen/pyStrich"},
+    html = (
+        engines["django"]
+        .from_string(TEMPLATE)
+        .render(
+            {"gtin": "5050070007664", "url": "https://github.com/mmulqueen/pyStrich"},
+            request,
+        )
     )
+    return HttpResponse(html)
 
 
 urlpatterns = [path("", index)]

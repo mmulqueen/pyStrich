@@ -42,6 +42,26 @@ is installed on your host:
 
 For a quick one-off check on your own Python, `uv run pytest` is enough.
 
+### The example scripts
+
+The pages under `docs/recipes/` include or excerpt the scripts in `examples/`.
+Each script declares its own [PEP 723](https://peps.python.org/pep-0723/)
+dependencies and is tested against the local checkout via
+`uv run --with-editable . --script`, keeping Flask, Django, ReportLab,
+python-docx and WeasyPrint out of pyStrich's own dependencies. Because resolving
+those environments is slow and needs network access, these tests are excluded
+from the default `pytest` run. To run them:
+
+```bash
+uv run pytest --run-examples -m examples
+```
+
+The `gs1_logistic_label` example needs Pango (`libpango-1.0-0`,
+`libpangoft2-1.0-0`) for WeasyPrint and is skipped if those libraries aren't
+installed. `qr_turtle` needs a display and is always skipped. Adding a new
+directory under `examples/` fails `test_every_example_is_accounted_for` until
+it's registered in `tests/test_examples.py`.
+
 ## Submitting changes
 
 - Branch off `main` and open a pull request against `main`.

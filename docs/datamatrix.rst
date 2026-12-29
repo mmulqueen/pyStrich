@@ -226,6 +226,8 @@ the quiet zone has to be reintroduced downstream.
    metal parts; published in Europe as `BS EN 9132
    <https://knowledge.bsigroup.com/products/aerospace-series-quality-management-systems-data-matrix-quality-requirements-for-parts-marking>`_.
 
+.. _datamatrix-gs1:
+
 GS1 / FNC1
 ----------
 

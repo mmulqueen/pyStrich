@@ -2,12 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["pystrich[png]"]
 # ///
-"""Compose a shipping label as a printer-ready raster bitmap with Pillow.
-
-Thermal label printers (Zebra, Brother, ...) take a raster at the device's exact
-pixel size, so the whole label is built as one image: the address and service
-text drawn with Pillow, plus a Code 128 barcode composited via get_pilimage().
-"""
+"""Compose a shipping label as a printer-ready raster bitmap with Pillow."""
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -38,6 +33,8 @@ draw.text((48, 512), "WT: 12 LB     SHIP DATE: 25 DEC", font=small, fill="black"
 # Paste the barcode at its native size -- never rescale a barcode raster by a
 # non-integer factor, as that distorts the module widths and can stop it scanning.
 barcode = Code128Encoder(TRACKING, options={"show_label": False}).get_pilimage(3)
+if barcode.width > WIDTH:
+    raise ValueError(f"barcode ({barcode.width} px) is wider than the {WIDTH} px label")
 draw.text((48, HEIGHT - barcode.height - 170), "TRACKING #", font=small, fill="black")
 label.paste(barcode, ((WIDTH - barcode.width) // 2, HEIGHT - barcode.height - 120))
 draw.text((48, HEIGHT - 88), TRACKING, font=body, fill="black")

@@ -13,13 +13,13 @@ app = Flask(__name__)
 
 
 @app.template_filter("ean13_dataurl")
-def ean13_dataurl(code: str) -> str:
-    return EAN13Encoder(code).svg_dataurl()
+def ean13_dataurl(code: object) -> str:
+    return EAN13Encoder(str(code)).svg_dataurl()
 
 
 @app.template_filter("qr_dataurl")
-def qr_dataurl(text: str) -> str:
-    return QRCodeEncoder(text).svg_dataurl(cellsize=4)
+def qr_dataurl(text: object) -> str:
+    return QRCodeEncoder(str(text)).svg_dataurl(cellsize=4)
 
 
 @app.route("/")

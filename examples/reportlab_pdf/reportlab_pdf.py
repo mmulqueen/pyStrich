@@ -2,12 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["pystrich[png]", "reportlab"]
 # ///
-"""Draw a PDF417 barcode into a ReportLab PDF via get_imagedata().
-
-ReportLab's built-in barcodes cover EAN/UPC, Code 128/39, QR and Data Matrix,
-but not PDF417 or Aztec -- so pyStrich fills the gap: render the symbol to PNG
-bytes and drawImage() them.
-"""
+"""Draw a PDF417 barcode into a ReportLab PDF via get_imagedata()."""
 
 from io import BytesIO
 
@@ -18,7 +13,7 @@ from reportlab.pdfgen import canvas
 
 from pystrich.pdf417 import PDF417Encoder
 
-barcode = ImageReader(BytesIO(PDF417Encoder("WDBCA45D2HA327260").get_imagedata()))
+barcode = ImageReader(BytesIO(PDF417Encoder("WDBCA45D2HA327260").get_imagedata(cellsize=10)))
 
 pdf = canvas.Canvas("reportlab_pdf.pdf", pagesize=A6)
 _, height = A6
@@ -30,7 +25,7 @@ pdf.drawImage(
     barcode,
     18 * mm,
     height - 62 * mm,
-    width=84 * mm,
+    width=69 * mm,
     height=30 * mm,
     preserveAspectRatio=True,
     mask="auto",

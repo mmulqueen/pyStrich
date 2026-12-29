@@ -12,7 +12,7 @@ different ways across a language's catalogues, it is left untouched and
 reported, so a deliberate per-page nuance is never overwritten. Existing
 (non-empty) translations are never clobbered; fuzzy entries are left alone.
 
-Pass page stems to restrict which catalogues get filled (the memory is still
+Pass page names to restrict which catalogues get filled (the memory is still
 built from every page); omit them to fill all. ``--language`` restricts to one
 locale; ``--dry-run`` reports without writing.
 
@@ -58,12 +58,14 @@ def build_memory(catalogues: list[polib.POFile]) -> tuple[dict[str, str], set[st
 
 def propagate(locale_dir: Path, only: set[str], dry_run: bool) -> tuple[int, set[str]]:
     """Fill untranslated entries in one locale from its own translated ones."""
-    catalogues = {path: polib.pofile(str(path)) for path in sorted(locale_dir.glob("*.po"))}
+    catalogues = {path: polib.pofile(str(path)) for path in sorted(locale_dir.rglob("*.po"))}
     memory, conflicts = build_memory(list(catalogues.values()))
 
     filled = 0
     for path, po in catalogues.items():
-        if only and path.stem not in only:
+        # e.g. "qrcode", or "recipes/qr-vcard" for a page in a subdirectory.
+        page = path.relative_to(locale_dir).with_suffix("").as_posix()
+        if only and page not in only:
             continue
         changed = False
         for entry in po:
@@ -74,7 +76,7 @@ def propagate(locale_dir: Path, only: set[str], dry_run: bool) -> tuple[int, set
                 entry.msgstr = translation
                 changed = True
                 filled += 1
-                print(f"  {path.name}: {entry.msgid[:70]!r}")
+                print(f"  {page}: {entry.msgid[:70]!r}")
         if changed and not dry_run:
             po.save(str(path))
     return filled, conflicts
@@ -85,7 +87,7 @@ def main() -> None:
     parser.add_argument(
         "pages",
         nargs="*",
-        help="only fill these page stems (e.g. qrcode ean13); default is all pages",
+        help="only fill these pages (e.g. qrcode recipes/qr-vcard); default is all pages",
     )
     parser.add_argument(
         "--language",
